@@ -1,0 +1,378 @@
+DFHMSD TYPE=&SYSPARM,
+       MODE=INOUT,
+       LANG=COBOL,
+       STORAGE=AUTO,
+       TIOAPFX=YES,
+       CTRL=(FREEKB,FRSET)
+
+LGNMAP DFHMDI SIZE=(24,80)
+
+TITLE   DFHMDF POS=(01,15),
+        LENGTH=45,
+        ATTRB=(PROT,BRT),
+        INITIAL='COLLEGE STUDENT FEE PAYMENT CARD SYSTEM'
+
+USERLBL DFHMDF POS=(05,10),
+        LENGTH=10,
+        ATTRB=(PROT),
+        INITIAL='USER ID'
+
+USERID  DFHMDF POS=(05,25),
+        LENGTH=10,
+        ATTRB=(UNPROT,IC)
+
+PASSLBL DFHMDF POS=(07,10),
+        LENGTH=10,
+        ATTRB=(PROT),
+        INITIAL='PASSWORD'
+
+PASSWD  DFHMDF POS=(07,25),
+        LENGTH=10,
+        ATTRB=(UNPROT)
+
+MSGLBL  DFHMDF POS=(20,05),
+        LENGTH=50,
+        ATTRB=(PROT)
+
+        DFHMSD TYPE=FINAL
+***********************************************************************************************************************************************************
+*********************************************************************************************************************************************************
+
+***================================================***
+*** BMS MAPSET: CFWMSET                           ***
+*** MAP:        CFWMENU – MAIN MENU               ***
+***================================================***
+CFWMSET  DFHMSD TYPE=&SYSPARM,                        X
+               LANG=COBOL,                            X
+               TIOAPFX=YES,                           X
+               MODE=INOUT,                            X
+               STORAGE=AUTO,                          X
+               TERM=3270
+*
+CFWMENU  DFHMDI SIZE=(24,80),                         X
+               LINE=1,                                X
+               COLUMN=1
+*
+         DFHMDF POS=(01,01),LENGTH=80,ATTRB=(PROT,ASKIP),X
+               COLOR=BLUE,                            X
+               INITIAL='=======================================================X
+============================='
+*
+         DFHMDF POS=(02,20),LENGTH=40,ATTRB=(PROT,ASKIP),X
+               COLOR=WHITE,                           X
+               INITIAL='COLLEGE FEE WALLET MANAGEMENT SYSTEM'
+*
+         DFHMDF POS=(03,28),LENGTH=24,ATTRB=(PROT,ASKIP),X
+               COLOR=TURQUOISE,                       X
+               INITIAL='=== MAIN MENU ==='
+*
+         DFHMDF POS=(05,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='1. STUDENT CARD REGISTRATION / INQUIRY'
+*
+         DFHMDF POS=(07,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='2. WALLET TOP-UP (ADD MONEY)'
+*
+         DFHMDF POS=(09,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='3. FEE PAYMENT'
+*
+         DFHMDF POS=(11,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='4. BALANCE INQUIRY'
+*
+         DFHMDF POS=(13,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='5. TRANSACTION HISTORY'
+*
+         DFHMDF POS=(15,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='6. FEE TYPE SETUP (ADMIN)'
+*
+         DFHMDF POS=(17,10),LENGTH=60,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN,                           X
+               INITIAL='9. EXIT'
+*
+         DFHMDF POS=(20,05),LENGTH=25,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='ENTER YOUR CHOICE : '
+*
+MNUOPTNO DFHMDF POS=(20,31),LENGTH=01,                X
+               ATTRB=(UNPROT,NUM,IC,FSET),            X
+               COLOR=TURQUOISE
+*
+         DFHMDF POS=(20,33),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+MNUMSGF  DFHMDF POS=(22,05),LENGTH=70,                X
+               ATTRB=(PROT,ASKIP),                    X
+               COLOR=RED
+*
+         DFHMDF POS=(24,01),LENGTH=78,ATTRB=(PROT,ASKIP),X
+               COLOR=BLUE,                            X
+               INITIAL='PF3=EXIT   PF12=CANCEL   ENTER=SELECT'
+*
+         DFHMSD TYPE=FINAL
+
+
+3.2 MAPSET: CFWCARD – Card Registration Screen
+
+***================================================***
+*** BMS MAPSET: CFWCARD                           ***
+*** MAP:        CFWCREG – CARD REGISTRATION       ***
+***================================================***
+CFWCARD  DFHMSD TYPE=&SYSPARM,                        X
+               LANG=COBOL,TIOAPFX=YES,                X
+               MODE=INOUT,STORAGE=AUTO,TERM=3270
+*
+CFWCREG  DFHMDI SIZE=(24,80),LINE=1,COLUMN=1
+*
+         DFHMDF POS=(02,20),LENGTH=38,ATTRB=(PROT,ASKIP),X
+               COLOR=WHITE,                           X
+               INITIAL='STUDENT WALLET CARD REGISTRATION'
+*
+         DFHMDF POS=(05,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='STUDENT ID    : '
+CRSTUIDO DFHMDF POS=(05,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CRSTUIDF DFHMDF POS=(05,27),LENGTH=08,                X
+               ATTRB=(UNPROT,IC,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(05,36),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(06,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='STUDENT NAME  : '
+CRNAMEO  DFHMDF POS=(06,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CRNAMEF  DFHMDF POS=(06,27),LENGTH=30,                X
+               ATTRB=(UNPROT,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(06,58),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(07,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='DEPT CODE     : '
+CRDEPTOO DFHMDF POS=(07,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CRDEPTOF DFHMDF POS=(07,27),LENGTH=04,                X
+               ATTRB=(UNPROT,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(07,32),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(08,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='COURSE CODE   : '
+CRCOURO  DFHMDF POS=(08,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CRLOURF  DFHMDF POS=(08,27),LENGTH=06,                X
+               ATTRB=(UNPROT,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(08,34),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(09,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='YEAR OF STUDY : '
+CRYEARO  DFHMDF POS=(09,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CRYEARF  DFHMDF POS=(09,27),LENGTH=01,                X
+               ATTRB=(UNPROT,NUM,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(09,29),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(10,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='MOBILE NUMBER : '
+CRMOBO   DFHMDF POS=(10,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CRMOBF   DFHMDF POS=(10,27),LENGTH=10,                X
+               ATTRB=(UNPROT,NUM,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(10,38),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(11,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='EMAIL ADDRESS : '
+CREMAILO DFHMDF POS=(11,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+CREMAILF DFHMDF POS=(11,27),LENGTH=40,                X
+               ATTRB=(UNPROT,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(11,68),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(13,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='CARD NUMBER   : '
+CRCARDNO DFHMDF POS=(13,27),LENGTH=16,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+         DFHMDF POS=(14,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='CARD STATUS   : '
+CRSTATD  DFHMDF POS=(14,27),LENGTH=10,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+         DFHMDF POS=(15,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,                          X
+               INITIAL='WALLET BALANCE: '
+CRBALDO  DFHMDF POS=(15,27),LENGTH=12,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+CRMSGO   DFHMDF POS=(22,05),LENGTH=70,                X
+               ATTRB=(PROT,ASKIP),COLOR=RED
+*
+         DFHMDF POS=(24,01),LENGTH=78,ATTRB=(PROT,ASKIP),X
+               COLOR=BLUE,                            X
+               INITIAL='PF1=NEW  PF2=INQUIRE  PF4=UPDATE  X
+PF3=BACK  ENTER=SUBMIT'
+*
+         DFHMSD TYPE=FINAL
+
+
+3.3 MAPSET: CFWTOPUP – Wallet Top-Up Screen
+
+***================================================***
+*** BMS MAPSET: CFWTOPUP                          ***
+*** MAP:        CFWTOPM – WALLET TOP-UP           ***
+***================================================***
+CFWTOPUP DFHMSD TYPE=&SYSPARM,                        X
+               LANG=COBOL,TIOAPFX=YES,                X
+               MODE=INOUT,STORAGE=AUTO,TERM=3270
+*
+CFWTOPM  DFHMDI SIZE=(24,80),LINE=1,COLUMN=1
+*
+         DFHMDF POS=(02,25),LENGTH=28,ATTRB=(PROT,ASKIP),X
+               COLOR=WHITE,                           X
+               INITIAL='WALLET TOP-UP SCREEN'
+*
+         DFHMDF POS=(05,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='STUDENT ID    : '
+TUSTIDO  DFHMDF POS=(05,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+TUSTIDF  DFHMDF POS=(05,27),LENGTH=08,                X
+               ATTRB=(UNPROT,IC,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(05,36),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+TUNAMEO  DFHMDF POS=(06,27),LENGTH=30,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+TUCARDNO DFHMDF POS=(07,27),LENGTH=16,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+         DFHMDF POS=(09,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='CURRENT BALANCE: '
+TUCURBAL DFHMDF POS=(09,27),LENGTH=12,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+         DFHMDF POS=(11,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='TOP-UP AMOUNT : '
+TUAMTO   DFHMDF POS=(11,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+TUAMTF   DFHMDF POS=(11,27),LENGTH=09,                X
+               ATTRB=(UNPROT,NUM,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(11,37),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(12,05),LENGTH=30,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='PAYMENT MODE  : '
+TUPAYMO  DFHMDF POS=(12,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+TUPAYMF  DFHMDF POS=(12,27),LENGTH=10,                X
+               ATTRB=(UNPROT,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(12,38),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(12,40),LENGTH=38,ATTRB=(PROT,ASKIP),X
+               COLOR=NEUTRAL,                         X
+               INITIAL='(CASH/ONLINE/DD/NEFT)'
+*
+TUNEWBAL DFHMDF POS=(14,27),LENGTH=12,                X
+               ATTRB=(PROT,ASKIP),COLOR=GREEN
+*
+TUMSGO   DFHMDF POS=(22,05),LENGTH=70,                X
+               ATTRB=(PROT,ASKIP),COLOR=RED
+*
+         DFHMDF POS=(24,01),LENGTH=78,ATTRB=(PROT,ASKIP),X
+               COLOR=BLUE,                            X
+               INITIAL='PF3=BACK  ENTER=PROCESS TOP-UP'
+*
+         DFHMSD TYPE=FINAL
+
+
+3.4 MAPSET: CFWFPAY – Fee Payment Screen
+
+***================================================***
+*** BMS MAPSET: CFWFPAY                           ***
+*** MAP:        CFWFPYM – FEE PAYMENT             ***
+***================================================***
+CFWFPAY  DFHMSD TYPE=&SYSPARM,                        X
+               LANG=COBOL,TIOAPFX=YES,                X
+               MODE=INOUT,STORAGE=AUTO,TERM=3270
+*
+CFWFPYM  DFHMDI SIZE=(24,80),LINE=1,COLUMN=1
+*
+         DFHMDF POS=(02,26),LENGTH=26,ATTRB=(PROT,ASKIP),X
+               COLOR=WHITE,INITIAL='FEE PAYMENT SCREEN'
+*
+         DFHMDF POS=(05,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='STUDENT ID    : '
+FPSTIDO  DFHMDF POS=(05,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+FPSTIDF  DFHMDF POS=(05,27),LENGTH=08,                X
+               ATTRB=(UNPROT,IC,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(05,36),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+FPNAMEO  DFHMDF POS=(06,27),LENGTH=30,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN
+FPCARDNO DFHMDF POS=(07,27),LENGTH=16,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN
+FPBALDO  DFHMDF POS=(08,27),LENGTH=12,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN
+*
+         DFHMDF POS=(10,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='FEE CODE      : '
+FPFCODO  DFHMDF POS=(10,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+FPFCODF  DFHMDF POS=(10,27),LENGTH=04,                X
+               ATTRB=(UNPROT,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(10,32),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(11,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='FEE DESC      : '
+FPDESCD  DFHMDF POS=(11,27),LENGTH=30,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN
+*
+         DFHMDF POS=(12,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='FEE AMOUNT    : '
+FPFEEAMT DFHMDF POS=(12,27),LENGTH=12,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN
+*
+         DFHMDF POS=(13,05),LENGTH=20,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='PAY AMOUNT    : '
+FPPAYO   DFHMDF POS=(13,25),LENGTH=01,ATTRB=(PROT,ASKIP)
+FPPAYF   DFHMDF POS=(13,27),LENGTH=09,                X
+               ATTRB=(UNPROT,NUM,FSET),COLOR=TURQUOISE
+         DFHMDF POS=(13,37),LENGTH=01,ATTRB=(PROT,ASKIP)
+*
+         DFHMDF POS=(15,05),LENGTH=25,ATTRB=(PROT,ASKIP),X
+               COLOR=YELLOW,INITIAL='NEW BALANCE AFTER PAYMENT: '
+FPNEWBAL DFHMDF POS=(15,32),LENGTH=12,ATTRB=(PROT,ASKIP),X
+               COLOR=GREEN
+*
+FPMSGO   DFHMDF POS=(22,05),LENGTH=70,                X
+               ATTRB=(PROT,ASKIP),COLOR=RED
+*
+         DFHMDF POS=(24,01),LENGTH=78,ATTRB=(PROT,ASKIP),X
+               COLOR=BLUE,                            X
+               INITIAL='PF3=BACK  PF5=FEE LIST  ENTER=PAY FEE'
+*
+         DFHMSD TYPE=FINAL
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
