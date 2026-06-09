@@ -1,0 +1,725 @@
+*===================================================*
+      * PROGRAM:  CFWMAIN                               *
+      * TRANS ID: CFWM                                  *
+      * PURPOSE:  MAIN MENU CONTROLLER                  *
+      *===================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CFWMAIN.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-COMMUNICATION-AREA.
+           05  WS-COMMAREA-LEN     PIC S9(04) COMP VALUE +10.
+           05  WS-PREV-PROG        PIC X(08).
+           05  WS-STUDENT-ID       PIC X(08).
+       01  WS-MAPSET-NAME          PIC X(08) VALUE 'CFWMSET '.
+       01  WS-MAP-NAME             PIC X(08) VALUE 'CFWMENU '.
+       01  WS-RESP                 PIC S9(08) COMP.
+       01  WS-USER-OPTION          PIC X(01).
+       COPY CFWMSET.
+      *
+       PROCEDURE DIVISION.
+      *===================================================*
+      * MAIN LOGIC                                       *
+      *===================================================*
+       MAIN-LOGIC.
+           EVALUATE TRUE
+             WHEN EIBCALEN = ZERO
+               PERFORM FIRST-TIME
+             WHEN OTHER
+               PERFORM PROCESS-MENU
+           END-EVALUATE.
+           EXEC CICS RETURN TRANSID('CFWM')
+               COMMAREA(WS-COMMUNICATION-AREA)
+               LENGTH(10)
+           END-EXEC.
+           STOP RUN.
+      *
+       FIRST-TIME.
+           MOVE LOW-VALUES       TO CFWMENUO.
+           MOVE SPACE            TO MNUMSGFO.
+           EXEC CICS SEND MAP('CFWMENU')
+               MAPSET('CFWMSET')
+               ERASE FREEKB
+           END-EXEC.
+      *
+       PROCESS-MENU.
+           EXEC CICS RECEIVE MAP('CFWMENU')
+               MAPSET('CFWMSET')
+               RESP(WS-RESP)
+           END-EXEC.
+           EVALUATE EIBAID
+             WHEN DFHENTER
+               MOVE MNUOPTNOI TO WS-USER-OPTION
+               PERFORM ROUTE-TO-OPTION
+             WHEN DFHPF3
+               EXEC CICS RETURN END-EXEC
+             WHEN OTHER
+               MOVE 'INVALID KEY - USE PF3 TO EXIT' TO MNUMSGFO
+               PERFORM SEND-MENU
+           END-EVALUATE.
+      *
+       ROUTE-TO-OPTION.
+           EVALUATE WS-USER-OPTION
+             WHEN '1'
+               EXEC CICS XCTL PROGRAM('CFWCARD')
+                   COMMAREA(WS-COMMUNICATION-AREA)
+                   LENGTH(10)
+               END-EXEC
+             WHEN '2'
+               EXEC CICS XCTL PROGRAM('CFWTOPU')
+                   COMMAREA(WS-COMMUNICATION-AREA)
+                   LENGTH(10)
+               END-EXEC
+             WHEN '3'
+               EXEC CICS XCTL PROGRAM('CFWFPAY')
+                   COMMAREA(WS-COMMUNICATION-AREA)
+                   LENGTH(10)
+               END-EXEC
+             WHEN '4'
+               EXEC CICS XCTL PROGRAM('CFWBAL ')
+                   COMMAREA(WS-COMMUNICATION-AREA)
+                   LENGTH(10)
+               END-EXEC
+             WHEN '5'
+               EXEC CICS XCTL PROGRAM('CFWHIST')
+                   COMMAREA(WS-COMMUNICATION-AREA)
+                   LENGTH(10)
+               END-EXEC
+             WHEN '6'
+               EXEC CICS XCTL PROGRAM('CFWADMN')
+                   COMMAREA(WS-COMMUNICATION-AREA)
+                   LENGTH(10)
+               END-EXEC
+             WHEN '9'
+               EXEC CICS RETURN END-EXEC
+             WHEN OTHER
+               MOVE 'INVALID OPTION. ENTER 1-6 OR 9 TO EXIT'
+                 TO MNUMSGFO
+               PERFORM SEND-MENU
+           END-EVALUATE.
+      *
+       SEND-MENU.
+           EXEC CICS SEND MAP('CFWMENU')
+               MAPSET('CFWMSET')
+               DATAONLY FREEKB ALARM
+           END-EXEC.
+
+
+4.2 CFWCARD – Student Card Registration / Inquiry
+
+      *===================================================*
+      * PROGRAM:  CFWCARD                               *
+      * TRANS ID: CFWC                                  *
+      * PURPOSE:  STUDENT CARD REGISTRATION & INQUIRY   *
+      * VSAM:     STUCARD (KSDS)                        *
+      *===================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CFWCARD.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-RESP                 PIC S9(08) COMP.
+       01  WS-COMMAREA-LEN         PIC S9(04) COMP VALUE +10.
+       01  WS-STUDENT-ID           PIC X(08).
+       01  WS-CARD-NUMBER          PIC X(16).
+       01  WS-CURRENT-DATE.
+           05  WS-CURR-YEAR        PIC X(04).
+           05  WS-CURR-MON         PIC X(02).
+           05  WS-CURR-DAY         PIC X(02).
+       01  WS-ABSTIME              PIC S9(15) COMP-3.
+       01  WS-FORMATTED-DATE       PIC X(08).
+       01  WS-CARD-COUNTER         PIC 9(10) COMP-3.
+       01  WS-DISP-BALANCE         PIC ZZZ,ZZ9.99.
+       01  WS-ERROR-MSG            PIC X(70).
+       COPY STUCARD.
+       COPY CFWCARD.
+      *
+       LINKAGE SECTION.
+       01  DFHCOMMAREA.
+           05  LK-COMMAREA-LEN     PIC S9(04) COMP.
+           05  LK-PREV-PROG        PIC X(08).
+      *
+       PROCEDURE DIVISION.
+      *===================================================*
+       MAIN-LOGIC.
+           EVALUATE TRUE
+             WHEN EIBCALEN = ZERO
+               PERFORM INIT-SCREEN
+             WHEN OTHER
+               PERFORM PROCESS-SCREEN
+           END-EVALUATE.
+           EXEC CICS RETURN TRANSID('CFWC')
+               COMMAREA(WS-COMMAREA-LEN) LENGTH(10)
+           END-EXEC.
+           STOP RUN.
+      *---------------------------------------------------*
+       INIT-SCREEN.
+           MOVE LOW-VALUES TO CFWCREGO.
+           EXEC CICS SEND MAP('CFWCREG')
+               MAPSET('CFWCARD')
+               ERASE FREEKB
+           END-EXEC.
+      *---------------------------------------------------*
+       PROCESS-SCREEN.
+           EXEC CICS RECEIVE MAP('CFWCREG')
+               MAPSET('CFWCARD')
+               RESP(WS-RESP)
+           END-EXEC.
+           EVALUATE EIBAID
+             WHEN DFHPF1
+               PERFORM REGISTER-STUDENT
+             WHEN DFHPF2
+               PERFORM INQUIRE-STUDENT
+             WHEN DFHPF4
+               PERFORM UPDATE-STUDENT
+             WHEN DFHPF3
+               EXEC CICS XCTL PROGRAM('CFWMAIN') END-EXEC
+             WHEN OTHER
+               MOVE 'INVALID KEY PRESSED' TO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+           END-EVALUATE.
+      *---------------------------------------------------*
+       REGISTER-STUDENT.
+           MOVE CRSTUIDFI TO WS-STUDENT-ID.
+           IF WS-STUDENT-ID = SPACES OR LOW-VALUES
+               MOVE 'ERROR: STUDENT ID IS REQUIRED' TO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+               GO TO REG-EXIT
+           END-IF.
+           EXEC CICS READ FILE('STUCARDV')
+               INTO(STUCARD-RECORD)
+               RIDFLD(WS-STUDENT-ID)
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP = DFHRESP(NORMAL)
+               MOVE 'STUDENT ID ALREADY EXISTS - USE PF2 TO INQUIRE'
+                 TO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+               GO TO REG-EXIT
+           END-IF.
+           PERFORM BUILD-STUDENT-RECORD.
+           EXEC CICS WRITE FILE('STUCARDV')
+               FROM(STUCARD-RECORD)
+               RIDFLD(WS-STUDENT-ID)
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP = DFHRESP(NORMAL)
+               MOVE 'STUDENT REGISTERED SUCCESSFULLY. CARD ISSUED: '
+                 TO CRMSGOO
+               STRING CRMSGOO DELIMITED SIZE
+                      SC-CARD-NUMBER DELIMITED SIZE
+                      INTO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+           ELSE
+               MOVE 'ERROR WRITING STUDENT RECORD' TO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+           END-IF.
+       REG-EXIT. EXIT.
+      *---------------------------------------------------*
+       BUILD-STUDENT-RECORD.
+           INITIALIZE STUCARD-RECORD.
+           MOVE WS-STUDENT-ID    TO SC-STUDENT-ID.
+           MOVE CRNAMEI          TO SC-STUDENT-NAME.
+           MOVE CRDEPTO I        TO SC-DEPT-CODE.
+           MOVE CRLOURI          TO SC-COURSE-CODE.
+           MOVE CRYEARI          TO SC-YEAR-OF-STUDY.
+           MOVE CRMOBI           TO SC-MOBILE-NO.
+           MOVE CREMAILI         TO SC-EMAIL.
+           SET SC-ACTIVE         TO TRUE.
+           MOVE ZERO             TO SC-WALLET-BALANCE.
+           PERFORM GENERATE-CARD-NUMBER.
+           MOVE WS-CARD-NUMBER   TO SC-CARD-NUMBER.
+           EXEC CICS ASKTIME ABSTIME(WS-ABSTIME) END-EXEC.
+           EXEC CICS FORMATTIME ABSTIME(WS-ABSTIME)
+               YYYYMMDD(WS-FORMATTED-DATE)
+           END-EXEC.
+           MOVE WS-FORMATTED-DATE TO SC-CARD-ISSUE-DATE.
+      *---------------------------------------------------*
+       GENERATE-CARD-NUMBER.
+           EXEC CICS ASKTIME ABSTIME(WS-ABSTIME) END-EXEC.
+           COMPUTE WS-CARD-COUNTER = FUNCTION MOD(
+               WS-ABSTIME, 9000000000000).
+           STRING 'CFW' DELIMITED SIZE
+                  WS-STUDENT-ID DELIMITED SIZE
+                  WS-CARD-COUNTER DELIMITED SIZE
+                  INTO WS-CARD-NUMBER.
+      *---------------------------------------------------*
+       INQUIRE-STUDENT.
+           MOVE CRSTUIDFI TO WS-STUDENT-ID.
+           EXEC CICS READ FILE('STUCARDV')
+               INTO(STUCARD-RECORD)
+               RIDFLD(WS-STUDENT-ID)
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'STUDENT NOT FOUND' TO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+               GO TO INQ-EXIT
+           END-IF.
+           PERFORM POPULATE-SCREEN.
+       INQ-EXIT. EXIT.
+      *---------------------------------------------------*
+       POPULATE-SCREEN.
+           MOVE SC-STUDENT-NAME  TO CRNAMEO.
+           MOVE SC-DEPT-CODE     TO CRDEPTOO.
+           MOVE SC-COURSE-CODE   TO CRCOURO.
+           MOVE SC-YEAR-OF-STUDY TO CRYEARO.
+           MOVE SC-MOBILE-NO     TO CRMOBO.
+           MOVE SC-EMAIL         TO CREMAILO.
+           MOVE SC-CARD-NUMBER   TO CRCARDNO.
+           EVALUATE TRUE
+             WHEN SC-ACTIVE   MOVE 'ACTIVE'  TO CRSTATD
+             WHEN SC-BLOCKED  MOVE 'BLOCKED' TO CRSTATD
+             WHEN SC-EXPIRED  MOVE 'EXPIRED' TO CRSTATD
+           END-EVALUATE.
+           MOVE SC-WALLET-BALANCE TO WS-DISP-BALANCE.
+           MOVE WS-DISP-BALANCE   TO CRBALDO.
+           PERFORM SEND-MAP-DATAONLY.
+      *---------------------------------------------------*
+       UPDATE-STUDENT.
+           MOVE CRSTUIDFI TO WS-STUDENT-ID.
+           EXEC CICS READ FILE('STUCARDV')
+               INTO(STUCARD-RECORD)
+               RIDFLD(WS-STUDENT-ID)
+               UPDATE
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'STUDENT NOT FOUND FOR UPDATE' TO CRMSGOO
+               PERFORM SEND-MAP-DATAONLY
+               GO TO UPD-EXIT
+           END-IF.
+           MOVE CRNAMEI          TO SC-STUDENT-NAME.
+           MOVE CRMOBI           TO SC-MOBILE-NO.
+           MOVE CREMAILI         TO SC-EMAIL.
+           EXEC CICS REWRITE FILE('STUCARDV')
+               FROM(STUCARD-RECORD)
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP = DFHRESP(NORMAL)
+               MOVE 'STUDENT RECORD UPDATED SUCCESSFULLY' TO CRMSGOO
+           ELSE
+               MOVE 'ERROR DURING UPDATE' TO CRMSGOO
+           END-IF.
+           PERFORM SEND-MAP-DATAONLY.
+       UPD-EXIT. EXIT.
+      *---------------------------------------------------*
+       SEND-MAP-DATAONLY.
+           EXEC CICS SEND MAP('CFWCREG')
+               MAPSET('CFWCARD')
+               DATAONLY FREEKB
+           END-EXEC.
+
+
+4.3 CFWTOPU – Wallet Top-Up Program
+
+      *===================================================*
+      * PROGRAM:  CFWTOPU                               *
+      * TRANS ID: CFWT                                  *
+      * PURPOSE:  WALLET TOP-UP PROCESSING              *
+      * VSAM:     STUCARD (UPDATE), TXNHIST (WRITE)     *
+      *===================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CFWTOPU.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-RESP                 PIC S9(08) COMP.
+       01  WS-STUDENT-ID           PIC X(08).
+       01  WS-TOPUP-AMOUNT         PIC 9(07)V99.
+       01  WS-TOPUP-EDITED         PIC ZZZ,ZZ9.99.
+       01  WS-NEW-BAL-EDITED       PIC ZZZ,ZZ9.99.
+       01  WS-CUR-BAL-EDITED       PIC ZZZ,ZZ9.99.
+       01  WS-ABSTIME              PIC S9(15) COMP-3.
+       01  WS-DATE-TIME.
+           05  WS-TXN-DATE         PIC X(08).
+           05  WS-TXN-TIME         PIC X(04).
+       COPY STUCARD.
+       COPY TXNHIST.
+       COPY CFWTOPUP.
+      *
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           EVALUATE TRUE
+             WHEN EIBCALEN = ZERO
+               PERFORM INIT-SCREEN
+             WHEN OTHER
+               PERFORM PROCESS-SCREEN
+           END-EVALUATE.
+           EXEC CICS RETURN TRANSID('CFWT')
+               COMMAREA(WS-STUDENT-ID) LENGTH(10)
+           END-EXEC.
+           STOP RUN.
+      *
+       INIT-SCREEN.
+           MOVE LOW-VALUES TO CFWTOPM.
+           EXEC CICS SEND MAP('CFWTOPM')
+               MAPSET('CFWTOPUP')
+               ERASE FREEKB
+           END-EXEC.
+      *
+       PROCESS-SCREEN.
+           EXEC CICS RECEIVE MAP('CFWTOPM')
+               MAPSET('CFWTOPUP')
+               RESP(WS-RESP)
+           END-EXEC.
+           EVALUATE EIBAID
+             WHEN DFHENTER
+               PERFORM PROCESS-TOPUP
+             WHEN DFHPF3
+               EXEC CICS XCTL PROGRAM('CFWMAIN') END-EXEC
+             WHEN OTHER
+               MOVE 'INVALID KEY' TO TUMSGO
+               PERFORM SEND-MAP-DATA
+           END-EVALUATE.
+      *
+       PROCESS-TOPUP.
+           MOVE TUSTIDI TO WS-STUDENT-ID.
+           IF WS-STUDENT-ID = SPACES
+               MOVE 'ERROR: STUDENT ID IS REQUIRED'
+                 TO TUMSGOO
+               PERFORM SEND-MAP-DATA
+               GO TO TOPUP-EXIT
+           END-IF.
+           EXEC CICS READ FILE('STUCARDV')
+               INTO(STUCARD-RECORD)
+               RIDFLD(WS-STUDENT-ID)
+               UPDATE
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'STUDENT CARD NOT FOUND' TO TUMSGOO
+               PERFORM SEND-MAP-DATA
+               GO TO TOPUP-EXIT
+           END-IF.
+           IF SC-BLOCKED OR SC-EXPIRED
+               MOVE 'CARD IS BLOCKED/EXPIRED. CONTACT ADMIN'
+                 TO TUMSGOO
+               EXEC CICS UNLOCK FILE('STUCARDV') RESP(WS-RESP)
+               END-EXEC
+               PERFORM SEND-MAP-DATA
+               GO TO TOPUP-EXIT
+           END-IF.
+           MOVE TUAMTI TO WS-TOPUP-AMOUNT.
+           IF WS-TOPUP-AMOUNT <= ZERO OR
+              WS-TOPUP-AMOUNT > 50000
+               MOVE 'TOPUP AMOUNT MUST BE BETWEEN 1 AND 50000'
+                 TO TUMSGOO
+               EXEC CICS UNLOCK FILE('STUCARDV') RESP(WS-RESP)
+               END-EXEC
+               PERFORM SEND-MAP-DATA
+               GO TO TOPUP-EXIT
+           END-IF.
+           ADD WS-TOPUP-AMOUNT TO SC-WALLET-BALANCE.
+           MOVE WS-TOPUP-AMOUNT TO SC-LAST-TOPUP-AMT.
+           EXEC CICS ASKTIME ABSTIME(WS-ABSTIME) END-EXEC.
+           EXEC CICS FORMATTIME ABSTIME(WS-ABSTIME)
+               YYYYMMDD(WS-TXN-DATE)
+               HHMM(WS-TXN-TIME)
+           END-EXEC.
+           MOVE WS-TXN-DATE TO SC-LAST-TOPUP-DATE.
+           EXEC CICS REWRITE FILE('STUCARDV')
+               FROM(STUCARD-RECORD)
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'ERROR UPDATING WALLET BALANCE' TO TUMSGOO
+               PERFORM SEND-MAP-DATA
+               GO TO TOPUP-EXIT
+           END-IF.
+           PERFORM WRITE-TOPUP-HISTORY.
+           MOVE SC-WALLET-BALANCE TO WS-NEW-BAL-EDITED.
+           MOVE WS-TOPUP-AMOUNT   TO WS-TOPUP-EDITED.
+           STRING 'TOP-UP SUCCESS. AMOUNT:' DELIMITED SIZE
+                  WS-TOPUP-EDITED DELIMITED SIZE
+                  ' NEW BAL:' DELIMITED SIZE
+                  WS-NEW-BAL-EDITED DELIMITED SIZE
+                  INTO TUMSGOO.
+           MOVE SC-WALLET-BALANCE TO WS-NEW-BAL-EDITED.
+           MOVE WS-NEW-BAL-EDITED TO TUNEWBAL.
+           PERFORM SEND-MAP-DATA.
+       TOPUP-EXIT. EXIT.
+      *
+       WRITE-TOPUP-HISTORY.
+           INITIALIZE TXNHIST-RECORD.
+           MOVE WS-STUDENT-ID     TO TH-STUDENT-ID.
+           MOVE WS-TXN-DATE       TO TH-TXN-DATE.
+           MOVE WS-TXN-TIME       TO TH-TXN-TIME.
+           SET TH-TOPUP           TO TRUE.
+           MOVE 'TUPL'            TO TH-FEE-CODE.
+           MOVE 'WALLET TOP-UP'   TO TH-DESCRIPTION.
+           MOVE WS-TOPUP-AMOUNT   TO TH-TXN-AMOUNT.
+           COMPUTE TH-BAL-BEFORE = SC-WALLET-BALANCE -
+                                   WS-TOPUP-AMOUNT.
+           MOVE SC-WALLET-BALANCE TO TH-BAL-AFTER.
+           MOVE EIBTRMID          TO TH-TERMINAL-ID.
+           MOVE EIBTASKN          TO TH-OPERATOR-ID.
+           SET TH-SUCCESS         TO TRUE.
+           EXEC CICS WRITE FILE('TXNHISTV')
+               FROM(TXNHIST-RECORD)
+               RIDFLD(TH-TXN-KEY)
+               LENGTH(150)
+               RESP(WS-RESP)
+           END-EXEC.
+      *
+       SEND-MAP-DATA.
+           EXEC CICS SEND MAP('CFWTOPM')
+               MAPSET('CFWTOPUP')
+               DATAONLY FREEKB
+           END-EXEC.
+
+
+4.4 CFWFPAY – Fee Payment Program
+
+      *===================================================*
+      * PROGRAM:  CFWFPAY                               *
+      * TRANS ID: CFWP                                  *
+      * PURPOSE:  FEE PAYMENT FROM WALLET               *
+      * VSAM:     STUCARD(UPDATE), FEEDEF(READ),        *
+      *           TXNHIST(WRITE)                        *
+      *===================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CFWFPAY.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-RESP                 PIC S9(08) COMP.
+       01  WS-STUDENT-ID           PIC X(08).
+       01  WS-FEE-CODE             PIC X(04).
+       01  WS-PAY-AMOUNT           PIC 9(07)V99.
+       01  WS-NEW-BALANCE          PIC 9(07)V99.
+       01  WS-DISP-BAL             PIC ZZZ,ZZ9.99.
+       01  WS-DISP-NEWBAL          PIC ZZZ,ZZ9.99.
+       01  WS-DISP-FEEAMT          PIC ZZZ,ZZ9.99.
+       01  WS-ABSTIME              PIC S9(15) COMP-3.
+       01  WS-TXN-DATE             PIC X(08).
+       01  WS-TXN-TIME             PIC X(04).
+       COPY STUCARD.
+       COPY FEEDEF.
+       COPY TXNHIST.
+       COPY CFWFPAY.
+      *
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           EVALUATE TRUE
+             WHEN EIBCALEN = ZERO
+               PERFORM INIT-SCREEN
+             WHEN OTHER
+               PERFORM PROCESS-SCREEN
+           END-EVALUATE.
+           EXEC CICS RETURN TRANSID('CFWP')
+               COMMAREA(WS-STUDENT-ID) LENGTH(10)
+           END-EXEC.
+           STOP RUN.
+      *
+       INIT-SCREEN.
+           MOVE LOW-VALUES TO CFWFPYMO.
+           EXEC CICS SEND MAP('CFWFPYM')
+               MAPSET('CFWFPAY')
+               ERASE FREEKB
+           END-EXEC.
+      *
+       PROCESS-SCREEN.
+           EXEC CICS RECEIVE MAP('CFWFPYM')
+               MAPSET('CFWFPAY')
+               RESP(WS-RESP)
+           END-EXEC.
+           EVALUATE EIBAID
+             WHEN DFHENTER
+               PERFORM VALIDATE-AND-PAY
+             WHEN DFHPF5
+               PERFORM SHOW-FEE-LIST
+             WHEN DFHPF3
+               EXEC CICS XCTL PROGRAM('CFWMAIN') END-EXEC
+             WHEN OTHER
+               MOVE 'INVALID KEY PRESSED' TO FPMSGOO
+               PERFORM SEND-FEE-MAP
+           END-EVALUATE.
+      *
+       VALIDATE-AND-PAY.
+           MOVE FPSTIDF TO WS-STUDENT-ID.
+           MOVE FPFCOD  TO WS-FEE-CODE.
+           MOVE FPPAY   TO WS-PAY-AMOUNT.
+           IF WS-STUDENT-ID = SPACES
+               MOVE 'ERROR: STUDENT ID REQUIRED' TO FPMSGOO
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           IF WS-FEE-CODE = SPACES
+               MOVE 'ERROR: FEE CODE REQUIRED' TO FPMSGOO
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           EXEC CICS READ FILE('STUCARDV')
+               INTO(STUCARD-RECORD)
+               RIDFLD(WS-STUDENT-ID)
+               UPDATE LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'STUDENT CARD NOT FOUND' TO FPMSGOO
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           IF SC-BLOCKED OR SC-EXPIRED
+               MOVE 'CARD IS BLOCKED. CONTACT ADMIN' TO FPMSGOO
+               EXEC CICS UNLOCK FILE('STUCARDV') END-EXEC
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           EXEC CICS READ FILE('FEEDEFV')
+               INTO(FEEDEF-RECORD)
+               RIDFLD(WS-FEE-CODE)
+               LENGTH(100)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'INVALID FEE CODE' TO FPMSGOO
+               EXEC CICS UNLOCK FILE('STUCARDV') END-EXEC
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           IF WS-PAY-AMOUNT <= ZERO
+               MOVE FD-FEE-AMOUNT TO WS-PAY-AMOUNT
+           END-IF.
+           IF SC-WALLET-BALANCE < WS-PAY-AMOUNT
+               MOVE 'INSUFFICIENT WALLET BALANCE. PLEASE TOP-UP'
+                 TO FPMSGOO
+               EXEC CICS UNLOCK FILE('STUCARDV') END-EXEC
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           SUBTRACT WS-PAY-AMOUNT FROM SC-WALLET-BALANCE.
+           ADD WS-PAY-AMOUNT TO SC-TOTAL-PAID.
+           EXEC CICS REWRITE FILE('STUCARDV')
+               FROM(STUCARD-RECORD)
+               LENGTH(200)
+               RESP(WS-RESP)
+           END-EXEC.
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+               MOVE 'PAYMENT ERROR - BALANCE NOT DEDUCTED' TO FPMSGOO
+               PERFORM SEND-FEE-MAP
+               GO TO PAY-EXIT
+           END-IF.
+           PERFORM WRITE-PAYMENT-HISTORY.
+           MOVE SC-WALLET-BALANCE TO WS-DISP-NEWBAL.
+           MOVE WS-DISP-NEWBAL    TO FPNEWBAL.
+           MOVE FD-FEE-DESCRIPTION TO FPDESCD.
+           MOVE FD-FEE-AMOUNT TO WS-DISP-FEEAMT.
+           MOVE WS-DISP-FEEAMT    TO FPFEEAMT.
+           MOVE 'PAYMENT SUCCESSFUL. RECEIPT NO: '
+             TO FPMSGOO.
+           PERFORM SEND-FEE-MAP.
+       PAY-EXIT. EXIT.
+      *
+       WRITE-PAYMENT-HISTORY.
+           INITIALIZE TXNHIST-RECORD.
+           EXEC CICS ASKTIME ABSTIME(WS-ABSTIME) END-EXEC.
+           EXEC CICS FORMATTIME ABSTIME(WS-ABSTIME)
+               YYYYMMDD(WS-TXN-DATE)
+               HHMM(WS-TXN-TIME)
+           END-EXEC.
+           MOVE WS-STUDENT-ID     TO TH-STUDENT-ID.
+           MOVE WS-TXN-DATE       TO TH-TXN-DATE.
+           MOVE WS-TXN-TIME       TO TH-TXN-TIME.
+           SET TH-PAYMENT         TO TRUE.
+           MOVE WS-FEE-CODE       TO TH-FEE-CODE.
+           MOVE FD-FEE-DESCRIPTION TO TH-DESCRIPTION.
+           MOVE WS-PAY-AMOUNT     TO TH-TXN-AMOUNT.
+           COMPUTE TH-BAL-BEFORE = SC-WALLET-BALANCE +
+                                   WS-PAY-AMOUNT.
+           MOVE SC-WALLET-BALANCE TO TH-BAL-AFTER.
+           MOVE EIBTRMID          TO TH-TERMINAL-ID.
+           SET TH-SUCCESS         TO TRUE.
+           EXEC CICS WRITE FILE('TXNHISTV')
+               FROM(TXNHIST-RECORD)
+               RIDFLD(TH-TXN-KEY)
+               LENGTH(150)
+               RESP(WS-RESP)
+           END-EXEC.
+      *
+       SHOW-FEE-LIST.
+           EXEC CICS XCTL PROGRAM('CFWADMN') END-EXEC.
+      *
+       SEND-FEE-MAP.
+           EXEC CICS SEND MAP('CFWFPYM')
+               MAPSET('CFWFPAY')
+               DATAONLY FREEKB
+           END-EXEC.
+
+
+4.5 CFWBAL – Balance Inquiry Program
+
+      *===================================================*
+      * PROGRAM:  CFWBAL                                *
+      * TRANS ID: CFWB                                  *
+      * PURPOSE:  WALLET BALANCE INQUIRY                *
+      *===================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CFWBAL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-RESP                 PIC S9(08) COMP.
+       01  WS-STUDENT-ID           PIC X(08).
+       01  WS-DISP-BAL             PIC ZZZ,ZZ9.99.
+       01  WS-DISP-TOTAL           PIC Z,ZZZ,ZZ9.99.
+       COPY STUCARD.
+       COPY CFWBAL.
+      *
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           EVALUATE TRUE
+             WHEN EIBCALEN = ZERO
+               PERFORM INIT-SCREEN
+             WHEN OTHER
+               PERFORM PROCESS-INQUIRY
+           END-EVALUATE.
+           EXEC CICS RETURN TRANSID('CFWB')
+               COMMAREA(WS-STUDENT-ID) LENGTH(10)
+           END-EXEC.
+       INIT-SCREEN.
+           MOVE LOW-VALUES TO CFWBALO.
+           EXEC CICS SEND MAP('CFWBALM')
+               MAPSET('CFWBAL')
+               ERASE FREEKB
+           END-EXEC.
+       PROCESS-INQUIRY.
+           EXEC CICS RECEIVE MAP('CFWBALM')
+               MAPSET('CFWBAL') RESP(WS-RESP)
+           END-EXEC.
+           EVALUATE EIBAID
+             WHEN DFHENTER
+               MOVE BALSTIDF TO WS-STUDENT-ID
+               EXEC CICS READ FILE('STUCARDV')
+                   INTO(STUCARD-RECORD)
+                   RIDFLD(WS-STUDENT-ID)
+                   LENGTH(200)
+                   RESP(WS-RESP)
+               END-EXEC
+               IF WS-RESP = DFHRESP(NORMAL)
+                   MOVE SC-STUDENT-NAME TO BALNAMEO
+                   MOVE SC-CARD-NUMBER  TO BALCARDNO
+                   MOVE SC-WALLET-BALANCE TO WS-DISP-BAL
+                   MOVE WS-DISP-BAL    TO BALBALO
+                   MOVE SC-TOTAL-PAID  TO WS-DISP-TOTAL
+                   MOVE WS-DISP-TOTAL  TO BALTOTO
+                   MOVE 'BALANCE INQUIRY SUCCESSFUL' TO BALMSGO
+               ELSE
+                   MOVE 'STUDENT NOT FOUND' TO BALMSGO
+               END-IF
+               EXEC CICS SEND MAP('CFWBALM')
+                   MAPSET('CFWBAL')
+                   DATAONLY FREEKB
+               END-EXEC
+             WHEN DFHPF3
+               EXEC CICS XCTL PROGRAM('CFWMAIN') END-EXEC
+           END-EVALUATE.
+
